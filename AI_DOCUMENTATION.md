@@ -24,10 +24,8 @@
 - [Note di Sviluppo](#note-di-sviluppo)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
+- [Sviluppi Futuri](#sviluppi-futuri)
 - [Risorse](#risorse)
-- [Sistema di Build](#sistema-di-build)
-- [Server Express](#server-express)
-- [Routing](#routing)
 - [Stili](#stili)
 - [Variabili d'Ambiente](#variabili-dambiente)
 - [Comandi Disponibili](#comandi-disponibili)
@@ -45,23 +43,24 @@ Questo progetto implementa un'applicazione **React 19** con **Server-Side Render
 - ✅ **HMR** - Hot Module Replacement in development
 - ✅ **Dual Build** - Build separati per client e server
 - ✅ **Production Ready** - Compression e static file serving ottimizzati
+- ✅ **Code Splitting** - Route-based lazy loading con React.lazy() e Suspense
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Tecnologia | Versione | Scopo |
-|-----------|----------|-------|
-| **React** | 19.2.0 | UI Library |
-| **Vite** | 7.2.4 | Build Tool & Dev Server |
-| **Express** | 5.2.1 | HTTP Server |
-| **React Router** | 7.12.0 | Client & Server Routing |
-| **SASS** | 1.97.2 | CSS Preprocessor |
-| **Compression** | 1.8.1 | Response Compression (Production) |
-| **Sirv** | 3.0.2 | Static File Serving (Production) |
-| **Prettier** | 3.8.0 | Code Formatter |
-| **Husky** | 9.1.7 | Git Hooks Manager |
-| **lint-staged** | 16.2.7 | Pre-commit File Linter |
+| Tecnologia       | Versione | Scopo                             |
+| ---------------- | -------- | --------------------------------- |
+| **React**        | 19.2.0   | UI Library                        |
+| **Vite**         | 7.2.4    | Build Tool & Dev Server           |
+| **Express**      | 5.2.1    | HTTP Server                       |
+| **React Router** | 7.12.0   | Client & Server Routing           |
+| **SASS**         | 1.97.2   | CSS Preprocessor                  |
+| **Compression**  | 1.8.1    | Response Compression (Production) |
+| **Sirv**         | 3.0.2    | Static File Serving (Production)  |
+| **Prettier**     | 3.8.0    | Code Formatter                    |
+| **Husky**        | 9.1.7    | Git Hooks Manager                 |
+| **lint-staged**  | 16.2.7   | Pre-commit File Linter            |
 
 ### DevDependencies
 
@@ -117,31 +116,31 @@ ssr/
 graph TD
     A[Browser Request] -->|GET /| B[Express Server]
     B --> C{Environment?}
-    
+
     C -->|Development| D[Vite Dev Server]
     C -->|Production| E[Static Bundle]
-    
+
     D --> F[Load index.html]
     D --> G[Transform HTML with Vite]
     D --> H[SSR Load entry-server.js]
-    
+
     E --> I[Load dist/client/index.html]
     E --> J[Import dist/server/entry-server.js]
-    
+
     F --> K[entry-server.js]
     G --> K
     H --> K
     I --> K
     J --> K
-    
+
     K --> L[StaticRouter with location=url]
     L --> M[renderToString App]
     M --> N[Generated HTML]
-    
+
     N --> O[Replace app-html placeholder]
     O --> P[Replace app-head placeholder]
     P --> Q[Send HTML to Browser]
-    
+
     Q --> R[Browser receives HTML]
     R --> S[Parse & Display SSR content]
     S --> T[Load entry-client.js]
@@ -153,19 +152,23 @@ graph TD
 ### Step-by-Step del Processo SSR
 
 #### 1️⃣ **Request Iniziale**
+
 ```
 Browser → GET / → Express Server (server.js)
 ```
 
 #### 2️⃣ **Caricamento Template**
+
 - **Dev**: Legge `index.html` e lo trasforma con `vite.transformIndexHtml()`
 - **Prod**: Usa template pre-caricato da `dist/client/index.html`
 
 #### 3️⃣ **SSR Module Loading**
+
 - **Dev**: `vite.ssrLoadModule('/src/entry-server.js')`
 - **Prod**: `import('./dist/server/entry-server.js')`
 
 #### 4️⃣ **Rendering Server-Side**
+
 ```javascript
 // entry-server.js
 export function render(url) {
@@ -178,6 +181,7 @@ export function render(url) {
 ```
 
 #### 5️⃣ **HTML Injection**
+
 ```javascript
 // server.js
 const html = template
@@ -186,16 +190,20 @@ const html = template
 ```
 
 #### 6️⃣ **Response**
+
 ```
 Express → Send HTML → Browser
 ```
 
 #### 7️⃣ **Client Hydration**
+
 ```javascript
 // entry-client.js
 hydrateRoot(
   document.getElementById('root'),
-  <BrowserRouter><App /></BrowserRouter>
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
 )
 ```
 
@@ -216,11 +224,12 @@ hydrateRoot(
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 )
 ```
 
 **Scopo:**
+
 - Idrata il markup HTML ricevuto dal server
 - Attiva `BrowserRouter` per il routing lato client
 - Rende l'app interattiva
@@ -242,7 +251,7 @@ export function render(url) {
       <StaticRouter location={url}>
         <App />
       </StaticRouter>
-    </StrictMode>,
+    </StrictMode>
   )
   return { html }
 }
@@ -251,6 +260,7 @@ export function render(url) {
 > **⚠️ Nota React Router 7:** In React Router 7, `StaticRouter` è esportato direttamente da `react-router-dom`, non da `react-router-dom/server` come nelle versioni precedenti.
 
 **Scopo:**
+
 - Renderizza l'app React come stringa HTML
 - Usa `StaticRouter` con `location` preso dall'URL della richiesta
 - Ritorna HTML da iniettare nel template
@@ -274,12 +284,14 @@ export function render(url) {
 ```
 
 ### Build Client (`dist/client/`)
+
 - Bundle JavaScript ottimizzato
 - CSS estratto e minimizzato
 - `index.html` processato con asset references
 - Asset statici copiati
 
 ### Build Server (`dist/server/`)
+
 - `entry-server.js` compilato per Node.js
 - Nessun HTML, solo modulo ESM
 - Import di React bundle per SSR
@@ -291,15 +303,17 @@ export function render(url) {
 ### Middleware Stack
 
 #### Development Mode
+
 ```javascript
 const vite = await createServer({
   server: { middlewareMode: true },
   appType: 'custom',
 })
-app.use(vite.middlewares)  // HMR, Transform, Static files
+app.use(vite.middlewares) // HMR, Transform, Static files
 ```
 
 #### Production Mode
+
 ```javascript
 app.use(compression())                        // Gzip/Brotli compression
 app.use(base, sirv('./dist/client', {...}))  // Static file serving
@@ -314,7 +328,7 @@ Prima del route handler SSR, un middleware filtra le richieste non-HTML per evit
 app.use((req, res, next) => {
   const url = req.originalUrl
   if (
-    url.includes('.') && !url.endsWith('.html') ||
+    (url.includes('.') && !url.endsWith('.html')) ||
     url.startsWith('/.well-known/') ||
     url === '/favicon.ico'
   ) {
@@ -325,11 +339,13 @@ app.use((req, res, next) => {
 ```
 
 **Richieste filtrate:**
+
 - File statici con estensione (`.ico`, `.json`, `.png`, etc.) eccetto `.html`
 - Path `.well-known/*` (Chrome DevTools, Apple App Site Association, etc.)
 - `favicon.ico` esplicito
 
 **Benefici:**
+
 - ✅ Evita log "No routes matched location" per richieste di sistema
 - ✅ Non esegue SSR per risorse non pertinenti
 - ✅ Risponde velocemente con 404 per richieste invalide
@@ -343,19 +359,19 @@ app.use('*all', async (req, res) => {
   const url = base !== '/' && req.originalUrl.startsWith(base)
     ? req.originalUrl.slice(base.length)
     : req.originalUrl
-  
+
   // Load template & render function
   const template = /* ... */
   const render = /* ... */
-  
+
   // Render app
   const rendered = await render(url)
-  
+
   // Inject into template
   const html = template
     .replace(`<!--app-head-->`, rendered.head ?? '')
     .replace(`<!--app-html-->`, rendered.html ?? '')
-  
+
   res.status(200).set({ 'Content-Type': 'text/html' }).send(html)
 })
 ```
@@ -364,10 +380,10 @@ app.use('*all', async (req, res) => {
 
 ### Template Placeholders
 
-| Placeholder | Scopo | Esempio |
-|------------|-------|---------|
+| Placeholder       | Scopo                   | Esempio                       |
+| ----------------- | ----------------------- | ----------------------------- |
 | `<!--app-head-->` | Meta tags, CSS, scripts | `<title>`, `<meta>`, `<link>` |
-| `<!--app-html-->` | Rendered React content | `<div>...</div>` |
+| `<!--app-html-->` | Rendered React content  | `<div>...</div>`              |
 
 ---
 
@@ -376,6 +392,7 @@ app.use('*all', async (req, res) => {
 ### React Router 7 con SSR
 
 #### App.js - Route Definition
+
 ```javascript
 import { Routes, Route } from 'react-router-dom'
 
@@ -391,17 +408,17 @@ function App() {
 
 #### Client vs Server Router
 
-| Environment | Router | Location Source |
-|------------|--------|-----------------|
-| **Client** | `BrowserRouter` | `window.location` |
-| **Server** | `StaticRouter` | `location={url}` prop |
+| Environment | Router          | Location Source       |
+| ----------- | --------------- | --------------------- |
+| **Client**  | `BrowserRouter` | `window.location`     |
+| **Server**  | `StaticRouter`  | `location={url}` prop |
 
 #### Navigation
 
 ```javascript
 import { Link } from 'react-router-dom'
 
-<Link to="/about">Go to About</Link>
+;<Link to="/about">Go to About</Link>
 ```
 
 ---
@@ -411,18 +428,20 @@ import { Link } from 'react-router-dom'
 ### SASS Configuration
 
 #### Vite Config (`vite.config.js`)
+
 ```javascript
 export default defineConfig({
   plugins: [react()],
   esbuild: {
     loader: 'jsx',
-    include: /src\/.*\.js$/,  // JSX in .js files
+    include: /src\/.*\.js$/, // JSX in .js files
   },
   // SASS funziona out-of-the-box, nessuna config necessaria
 })
 ```
 
 #### File Structure
+
 ```
 src/
 ├── index.scss      # Stili globali
@@ -432,15 +451,17 @@ src/
 ```
 
 #### Usage
+
 ```javascript
-import './App.scss'  // Importa SCSS nel componente
+import './App.scss' // Importa SCSS nel componente
 ```
 
 ### CSS Modules (Opzionale)
+
 ```javascript
 import styles from './Component.module.scss'
 
-<div className={styles.container}>...</div>
+;<div className={styles.container}>...</div>
 ```
 
 ---
@@ -469,6 +490,7 @@ Prettier è configurato per formattare automaticamente il codice secondo uno sti
 ```
 
 **Caratteristiche:**
+
 - ✅ No semicolons
 - ✅ Single quotes (eccetto JSX)
 - ✅ 100 caratteri max per riga
@@ -503,14 +525,15 @@ export default defineConfig([
       prettier: prettierPlugin,
     },
     rules: {
-      ...prettierConfig.rules,  // Disabilita regole che confliggono
-      'prettier/prettier': 'error',  // Prettier errors come ESLint errors
+      ...prettierConfig.rules, // Disabilita regole che confliggono
+      'prettier/prettier': 'error', // Prettier errors come ESLint errors
     },
   },
 ])
 ```
 
 **Benefici:**
+
 - ✅ ESLint controlla logica e best practices
 - ✅ Prettier formatta lo stile del codice
 - ✅ Nessun conflitto tra i due tools
@@ -534,6 +557,7 @@ yarn lint-staged
 ```
 
 **Quando si attiva:**
+
 - ⚡ Prima di ogni commit
 - ⚡ Solo sui file staged (veloce)
 - ⚡ Blocca il commit se ci sono errori
@@ -547,18 +571,14 @@ Esegue linter e formatter solo sui file modificati (staged), non su tutto il pro
 ```json
 {
   "lint-staged": {
-    "*.{js,jsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,scss,css,html}": [
-      "prettier --write"
-    ]
+    "*.{js,jsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,scss,css,html}": ["prettier --write"]
   }
 }
 ```
 
 **Workflow automatico:**
+
 1. Fai modifiche ai file
 2. `git add .`
 3. `git commit -m "message"`
@@ -567,6 +587,7 @@ Esegue linter e formatter solo sui file modificati (staged), non su tutto il pro
 6. Se errori → commit bloccato, fix richiesto
 
 **File processati:**
+
 - `.js`, `.jsx` → ESLint fix + Prettier format
 - `.json`, `.md`, `.scss`, `.css`, `.html` → Solo Prettier format
 
@@ -587,6 +608,7 @@ Il progetto include configurazione VS Code per format-on-save automatico.
 ```
 
 **Funzionalità:**
+
 - ✅ Format-on-save con Prettier
 - ✅ ESLint auto-fix al salvataggio
 - ✅ Formattazione consistente per tutti i tipi di file
@@ -599,11 +621,11 @@ Il progetto include configurazione VS Code per format-on-save automatico.
 
 ### Environment Variables
 
-| Variable | Default | Scopo |
-|----------|---------|-------|
-| `NODE_ENV` | - | `development` o `production` |
-| `PORT` | `5173` | Porta del server |
-| `BASE` | `/` | Base path per l'app |
+| Variable   | Default | Scopo                        |
+| ---------- | ------- | ---------------------------- |
+| `NODE_ENV` | -       | `development` o `production` |
+| `PORT`     | `5173`  | Porta del server             |
+| `BASE`     | `/`     | Base path per l'app          |
 
 ### Usage
 
@@ -634,6 +656,7 @@ const base = process.env.BASE || '/'
 ```bash
 yarn dev
 ```
+
 - Avvia server Express in dev mode
 - Vite middleware attivo (HMR)
 - Server su `http://localhost:5173`
@@ -643,6 +666,7 @@ yarn dev
 ```bash
 yarn build
 ```
+
 - Esegue `build:client` + `build:server`
 - Output in `dist/client/` e `dist/server/`
 
@@ -651,6 +675,7 @@ yarn build
 ```bash
 yarn preview
 ```
+
 - Avvia server in production mode
 - Richiede build precedente
 - Usa bundle da `dist/`
@@ -667,6 +692,7 @@ yarn build:server   # Solo server bundle
 ```bash
 yarn lint
 ```
+
 - Esegue ESLint su tutto il progetto
 - Report errori e warnings
 - Non modifica file
@@ -674,6 +700,7 @@ yarn lint
 ```bash
 yarn lint:fix
 ```
+
 - Esegue ESLint con auto-fix
 - Corregge automaticamente errori fixabili
 - Mostra errori rimanenti
@@ -681,6 +708,7 @@ yarn lint:fix
 ```bash
 yarn format
 ```
+
 - Formatta tutti i file in `src/` con Prettier
 - Scrive modifiche ai file
 - Utile per formattare tutto il progetto
@@ -688,6 +716,7 @@ yarn format
 ```bash
 yarn format:check
 ```
+
 - Verifica formattazione senza modificare
 - Utile in CI/CD
 - Exit code ≠ 0 se ci sono file non formattati
@@ -704,14 +733,14 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  
+
   // Abilita JSX nei file .js
   esbuild: {
     loader: 'jsx',
     include: /src\/.*\.js$/,
     exclude: [],
   },
-  
+
   // Ottimizzazione dependencies
   optimizeDeps: {
     esbuildOptions: {
@@ -724,6 +753,7 @@ export default defineConfig({
 ```
 
 ### Plugin React
+
 - Fast Refresh (HMR)
 - JSX Transform automatico
 - Support React 19
@@ -747,6 +777,7 @@ Tutti i file di stile usano l'estensione `.scss`. Vite compila automaticamente S
 - Entrambi wrappano lo stesso `<App />` component
 
 **Importante - React Router 7 Changes:**
+
 ```javascript
 // Tutti gli import vengono da react-router-dom (unificato)
 import { BrowserRouter, StaticRouter, Link, Routes, Route } from 'react-router-dom'
@@ -755,9 +786,45 @@ import { BrowserRouter, StaticRouter, Link, Routes, Route } from 'react-router-d
 // import { StaticRouter } from 'react-router-dom/server'  // ❌ v6 only
 ```
 
+### Code Splitting
+
+Il progetto usa **route-based code splitting** con `React.lazy()` e `Suspense`:
+
+```javascript
+import { lazy, Suspense } from 'react'
+
+const Home = lazy(() => import('./pages/Home'))
+const About = lazy(() => import('./pages/About'))
+
+function App() {
+  return (
+    <Suspense fallback={<div className="loading">Loading...</div>}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+      </Routes>
+    </Suspense>
+  )
+}
+```
+
+**Benefici:**
+
+- Bundle iniziale più piccolo - solo codice di routing
+- Ogni route carica il proprio chunk solo quando necessario
+- Migliore performance First Contentful Paint
+- React 19 supporta Suspense SSR nativo - nessun problema di hydration
+
+**SSR Behavior:**
+
+- **Server**: Renderizza tutto normalmente (vede i lazy imports)
+- **Client**: Scarica solo i chunk necessari per la route corrente
+- **Hydration**: Funziona correttamente senza mismatch
+
 ### Error Handling
 
 Il server cattura errori SSR e:
+
 - Fixa lo stack trace in dev con `vite.ssrFixStacktrace(e)`
 - Logga l'errore
 - Ritorna status 500 con stack trace
@@ -784,20 +851,23 @@ Il server cattura errori SSR e:
 **Causa:** L'URL passato a `StaticRouter` non inizia con `/` o è malformato
 
 **Sintomi:**
+
 - SSR non funziona per route specifiche (es. `/about`)
 - Console server mostra "No routes matched location"
 - HTML sorgente ha `<div id="root"></div>` vuoto
 - Client-side routing funziona correttamente
 
 **Soluzione:** Verifica che l'URL in `server.js` sia estratto correttamente:
+
 ```javascript
 // ❌ SBAGLIATO - con base='/' rimuove tutti gli slash
 const url = req.originalUrl.replace(base, '')
 
 // ✅ CORRETTO - usa slice per rimuovere solo il prefisso
-const url = base !== '/' && req.originalUrl.startsWith(base)
-  ? req.originalUrl.slice(base.length)
-  : req.originalUrl
+const url =
+  base !== '/' && req.originalUrl.startsWith(base)
+    ? req.originalUrl.slice(base.length)
+    : req.originalUrl
 ```
 
 ### Errore: Missing "./server" specifier in "react-router-dom"
@@ -805,8 +875,9 @@ const url = base !== '/' && req.originalUrl.startsWith(base)
 **Causa:** Tentativo di importare da `react-router-dom/server` (API React Router 6)
 
 **Soluzione:** In React Router 7, usa:
+
 ```javascript
-import { StaticRouter } from 'react-router-dom'  // ✅ Corretto
+import { StaticRouter } from 'react-router-dom' // ✅ Corretto
 // NON: import { StaticRouter } from 'react-router-dom/server'  // ❌ Sbagliato
 ```
 
@@ -819,6 +890,7 @@ import { StaticRouter } from 'react-router-dom'  // ✅ Corretto
 **Causa:** Differenze tra render server e client
 
 **Soluzione:** Controlla che:
+
 - StaticRouter e BrowserRouter wrappano lo stesso `<App />`
 - Non ci siano effetti client-only che modificano il DOM iniziale
 
@@ -841,6 +913,7 @@ yarn build
 **Causa:** Husky non è installato correttamente o `.husky/pre-commit` non è eseguibile
 
 **Soluzione:**
+
 ```bash
 # Reinstalla Husky
 yarn husky init
@@ -857,6 +930,7 @@ cat .husky/pre-commit  # Deve contenere: yarn lint-staged
 **Causa:** Configurazione non corretta o plugin mancanti
 
 **Soluzione:**
+
 - Verifica che `eslint-config-prettier` sia installato
 - Controlla che `eslint.config.js` includa `prettierConfig.rules`
 - Assicurati che VS Code usi Prettier come default formatter
@@ -866,6 +940,7 @@ cat .husky/pre-commit  # Deve contenere: yarn lint-staged
 **Causa:** Prettier extension non installata o configurazione VS Code mancante
 
 **Soluzione:**
+
 1. Installa [Prettier - Code formatter](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
 2. Verifica che `.vscode/settings.json` esista
 3. Reload VS Code window
@@ -875,6 +950,7 @@ cat .husky/pre-commit  # Deve contenere: yarn lint-staged
 **Causa:** File staged hanno errori ESLint o problemi di formattazione
 
 **Soluzione:**
+
 ```bash
 # Vedi gli errori
 yarn lint
@@ -891,7 +967,62 @@ git commit -m "message"
 
 ---
 
-## 📚 Risorse
+## � Sviluppi Futuri
+
+Questa sezione contiene feature e ottimizzazioni pianificate ma non ancora implementate.
+
+### Bundle Analysis Tools
+
+**Tools da valutare:**
+
+- `rollup-plugin-visualizer` - Visualizzazione interactiva del bundle con treemap/sunburst
+- `bundlesize` - CI/CD integration per monitorare crescita bundle
+- `@size-limit/preset-app` - Tracking dimensioni bundle nel tempo
+
+**Ottimizzazioni future:**
+
+1. **Build-time compression** - Pre-compressione Brotli degli asset statici
+   - Nota: Runtime compression già attivo tramite Express middleware
+   - Beneficio marginale, da valutare solo con asset molto grandi
+2. **Vendor chunking avanzato** - Separazione granulare delle librerie per caching ottimale
+3. **Tree-shaking aggressivo** - Configurazione avanzata `rollupOptions.treeshake`
+4. **Critical CSS extraction** - Inline critical CSS per First Contentful Paint
+
+**Metriche target:**
+
+- Bundle client iniziale: < 200 KB (gzipped)
+- React vendor chunk: ~140 KB
+- Router chunk: ~50 KB
+- Total CSS: < 50 KB
+- Time to Interactive: < 3s
+
+### React Compiler (Experimental)
+
+**Status:** Beta/Experimental - non pronto per produzione
+
+**Features:**
+
+- Memoizzazione automatica dei componenti
+- Eliminazione manuale di `useMemo`/`useCallback`/`React.memo`
+- Ottimizzazione automatica re-renders
+
+**Quando implementare:**
+
+- Aspettare release stabile
+- React team consiglia uso in produzione solo dopo v1.0
+
+### Performance Monitoring
+
+**Tools da considerare:**
+
+- Web Vitals tracking client-side
+- Lighthouse CI integration
+- Real User Monitoring (RUM)
+- Bundle size tracking automatico in CI/CD
+
+---
+
+## �📚 Risorse
 
 - [Vite SSR Guide](https://vite.dev/guide/ssr.html)
 - [React 19 Docs](https://react.dev)
